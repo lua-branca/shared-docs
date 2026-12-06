@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>網走 博物館めぐり 旅のしおり 2027</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+        integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <style>
+        :root {
+            --bg-color: #0f1720;
+            --card-bg: rgba(26, 40, 56, 0.72);
+            --border-color: rgba(120, 180, 220, 0.3);
+            --primary-color: #6fb3e0;
+            --primary-soft: #a9d4f0;
+            --accent-color: #e6c36a;
+            --text-color: #f7f2ee;
+            --text-muted: #a9b8c6;
+            --alert-bg: rgba(160, 48, 36, 0.28);
+            --alert-border: rgba(232, 98, 74, 0.6);
+            --font-main: 'Noto Sans JP', sans-serif;
+            --font-eng: 'Outfit', sans-serif;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-color);
+            background-image:
+                radial-gradient(at 10% 15%, rgba(40, 90, 140, 0.35) 0px, transparent 50%),
+                radial-gradient(at 90% 85%, rgba(160, 200, 230, 0.12) 0px, transparent 50%);
+            color: var(--text-color);
+            line-height: 1.8;
+            margin: 0;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 3.5rem 1rem 2.5rem;
+            text-align: center;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .eyebrow {
+            font-family: var(--font-eng);
+            letter-spacing: 0.3em;
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            text-transform: uppercase;
+        }
+
+        h1 {
+            font-weight: 700;
+            font-size: clamp(1.5rem, 5vw, 2.1rem);
+            letter-spacing: 0.12em;
+            margin: 0.6rem 0 0;
+            background: linear-gradient(135deg, #fff 30%, var(--primary-color) 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .subtitle {
+            font-weight: 300;
+            color: var(--primary-soft);
+            margin-top: 0.8rem;
+            letter-spacing: 0.06em;
+        }
+
+        main {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 2rem 1rem 4rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            margin: 3rem 0 1.2rem;
+            padding-left: 0.8rem;
+            border-left: 4px solid var(--primary-color);
+        }
+
+        .meta-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+            gap: 0.8rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+        }
+
+        .card .label {
+            font-size: 0.75rem;
+            color: var(--accent-color);
+            letter-spacing: 0.1em;
+        }
+
+        .card .value {
+            font-weight: 500;
+            margin-top: 0.2rem;
+        }
+
+        .card .note {
+            font-size: 0.82rem;
+            color: var(--text-muted);
+        }
+
+        .alert {
+            background: var(--alert-bg);
+            border: 1px solid var(--alert-border);
+            border-radius: 12px;
+            padding: 1rem 1.2rem;
+            margin-top: 1.5rem;
+        }
+
+        .alert strong { color: #ffb3a3; }
+
+        .alert ul { margin: 0.4rem 0 0; padding-left: 1.2rem; }
+
+        #map {
+            height: 380px;
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+        }
+
+        .day {
+            margin-bottom: 2rem;
+        }
+
+        .day-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: baseline;
+            gap: 0.4rem 1rem;
+            margin-bottom: 0.6rem;
+        }
+
+        .day-head h3 {
+            margin: 0;
+            font-size: 1.1rem;
+            color: var(--primary-soft);
+        }
+
+        .weather {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .timeline {
+            border-left: 2px solid var(--border-color);
+            margin-left: 0.4rem;
+            padding-left: 1.1rem;
+        }
+
+        .item {
+            position: relative;
+            padding: 0.4rem 0 0.8rem;
+        }
+
+        .item::before {
+            content: '';
+            position: absolute;
+            left: -1.55rem;
+            top: 0.95rem;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--primary-color);
+        }
+
+        .item.key::before { background: var(--accent-color); box-shadow: 0 0 0 4px rgba(217, 180, 74, 0.25); }
+
+        .time {
+            font-family: var(--font-eng);
+            font-weight: 600;
+            color: var(--accent-color);
+            font-size: 0.95rem;
+        }
+
+        .what { font-weight: 500; }
+
+        .memo {
+            font-size: 0.85rem;
+            color: var(--text-muted);
+        }
+
+        .spots {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 0.8rem;
+        }
+
+        .spots h4 {
+            margin: 0 0 0.3rem;
+            color: var(--primary-soft);
+        }
+
+        .spots p { margin: 0; font-size: 0.9rem; }
+
+        .tag {
+            display: inline-block;
+            font-size: 0.72rem;
+            border: 1px solid var(--border-color);
+            border-radius: 999px;
+            padding: 0 0.6rem;
+            margin-top: 0.4rem;
+            color: var(--text-muted);
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.9rem;
+        }
+
+        th, td {
+            text-align: left;
+            padding: 0.55rem 0.6rem;
+            border-bottom: 1px solid var(--border-color);
+            vertical-align: top;
+        }
+
+        th { color: var(--accent-color); font-weight: 500; white-space: nowrap; }
+
+        td.num { text-align: right; white-space: nowrap; font-family: var(--font-eng); }
+
+        .table-wrap { overflow-x: auto; }
+
+        ul.check { list-style: none; padding: 0; margin: 0; }
+
+        ul.check li::before { content: '□ '; color: var(--primary-color); }
+
+        a { color: var(--primary-soft); }
+
+        footer {
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            padding: 2rem 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+        .map-marker{display:flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:999px;color:#fff;font-size:13px;font-weight:700;border:2px solid #fff;box-shadow:0 1px 4px #00000059}
+        .leaflet-popup-content-wrapper{border-radius:12px}
+        .leaflet-popup-content{margin:12px 14px;font-size:14px;line-height:1.5}
+        .leaflet-popup-content strong{display:block;margin-bottom:2px;color:#222}
+        .leaflet-popup-content .pm-note{color:#666;font-size:13px}
+        .leaflet-popup-content .pm-link{display:inline-block;margin-top:8px;font-size:13px;color:#2f6f8f;border-bottom:1px solid #2f6f8f;text-decoration:none}
+        .map-legend{display:flex;flex-wrap:wrap;gap:0.4rem 1rem;margin-top:0.6rem;font-size:0.82rem;color:var(--text-muted)}
+        .map-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:0.35rem;background:var(--c)}
+        .map-list{list-style:none;padding:0;margin:1rem 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:0.4rem 1rem}
+        .map-list li{display:flex;align-items:flex-start;gap:0.6rem;cursor:pointer;padding:0.35rem 0.4rem;border-radius:8px}
+        .map-list li:hover{background:var(--card-bg)}
+        .map-list .map-marker{flex:none;width:24px;height:24px;font-size:12px}
+        .map-list .ml-name{font-weight:500;line-height:1.4}
+        .map-list .ml-note{display:block;font-size:0.8rem;color:var(--text-muted)}
+    </style>
+</head>
+
+
+<body>
+    <header>
+        <div class="eyebrow">Abashiri 2027</div>
+        <h1>網走 博物館めぐり 旅のしおり</h1>
+        <div class="subtitle">網走監獄・北方民族・郷土博物館・モヨロ貝塚｜北海道網走市<br>2027年1月15日（金）〜17日（日）</div>
+    </header>
+
+    <main>
+        <div class="meta-grid">
+            <div class="card">
+                <div class="label">行き</div>
+                <div class="value">1/15（金）18:30 女満別着</div>
+                <div class="note">AIRDO HD079（羽田16:45発）</div>
+            </div>
+            <div class="card">
+                <div class="label">帰り</div>
+                <div class="value">1/17（日）19:05 女満別発</div>
+                <div class="note">AIRDO HD080（羽田21:00着）</div>
+            </div>
+            <div class="card">
+                <div class="label">宿（2泊）</div>
+                <div class="value">ドーミーイン網走</div>
+                <div class="note">網走バスターミナルから徒歩2分</div>
+            </div>
+            <div class="card">
+                <div class="label">移動</div>
+                <div class="value">バス</div>
+                <div class="note">空港⇔網走は空港連絡バス（35分）<br>博物館は観光施設めぐりバス</div>
+            </div>
+        </div>
+
+        <div class="alert">
+            <strong>⚠️ まだ決めること・確かめること</strong>
+            <ul>
+                <li><b>半田さんと会う時間</b>：金曜の夜から？（相談中）。車を出してもらえるなら、下の行程はバスの時間に縛られなくなる</li>
+                <li><b>夜ご飯の予約</b>：金曜＝あみさい（ネット予約）／土曜＝鮨武（カウンター5席だけ・電話で）。ジンギスカンのフラミンゴは予備</li>
+                <li><b>監獄食堂は休業中</b>（2026/12/11〜2027/1/20）。日曜のお昼は、監獄の喫茶コーナーか市街地で</li>
+                <li><b>1/5以降の空港バスの時刻</b>はまだ出ていない。下の時刻は12月のダイヤ（便の時刻が同じなら変わらないはず）。年明けに確かめる</li>
+            </ul>
+        </div>
+
+        <h2 class="section-title">🗓 行程</h2>
+
+        <div class="day">
+            <div class="day-head">
+                <h3>1/15（金）羽田 → 女満別 → 網走</h3>
+                <span class="weather">天気は近くなったら追記</span>
+            </div>
+            <div class="timeline">
+                <div class="item"><div class="time">16:45</div><div class="what">羽田発 AIRDO HD079</div></div>
+                <div class="item"><div class="time">18:30</div><div class="what">女満別空港着</div></div>
+                <div class="item"><div class="time">18:40</div><div class="what">空港①のりば → 空港連絡バス（網走バスターミナル行）</div><div class="memo">飛行機が着いて荷物を受け取るのを待ってから出発する。1,050円</div></div>
+                <div class="item"><div class="time">19:15</div><div class="what">網走バスターミナル着 → ドーミーイン網走にチェックイン</div><div class="memo">徒歩2分</div></div>
+                <div class="item key"><div class="time">19:30頃</div><div class="what">夜ご飯：旬鮮料理 あみさい</div><div class="memo">海鮮・寿司の和食。23:00まで（ラストオーダー22:30）なので、着いてからでもゆっくり。ネット予約</div></div>
+            </div>
+        </div>
+
+        <div class="day">
+            <div class="day-head">
+                <h3>1/16（土）オホーツク文化からアイヌ文化へ：モヨロ貝塚 → 郷土博物館 → 北方民族博物館</h3>
+                <span class="weather">天気は近くなったら追記</span>
+            </div>
+            <div class="timeline">
+                <div class="item key"><div class="time">9:00</div><div class="what">モヨロ貝塚館</div><div class="memo">網走川の河口。オホーツク文化の遺跡。熊の頭の骨を祀った「骨塚」。大人300円</div></div>
+                <div class="item"><div class="time">10:15頃</div><div class="what">網走神社（ついでに参拝）</div><div class="memo">北見国一宮。参道に網走の海のホタテの殻が敷かれている（雪で見えないかも）。郷土博物館と同じ桂町</div></div>
+                <div class="item key"><div class="time">10:45頃</div><div class="what">網走市立郷土博物館</div><div class="memo">モヨロ貝塚を見つけた米村喜男衛の資料がもと。一般120円</div></div>
+                <div class="item"><div class="time">11:45頃</div><div class="what">お昼（市街地）</div></div>
+                <div class="item"><div class="time">12:40</div><div class="what">網走バスターミナル③のりば → 観光施設めぐりバス（天都山方面）</div><div class="memo">網走駅②のりばは12:44</div></div>
+                <div class="item key"><div class="time">12:58</div><div class="what">北海道立北方民族博物館</div><div class="memo">じっくり3時間。アイヌ文化（衣装を着てみられるコーナーあり）、ウイルタ・ニヴフなど樺太の民族、オホーツク文化。9:30〜16:30・一般550円</div></div>
+                <div class="item"><div class="time">15:15頃</div><div class="what">オホーツク流氷館（時間が余ったら）</div><div class="memo">同じ天都山の上。展望台から網走湖・オホーツク海。冬は9:00〜16:00</div></div>
+                <div class="item"><div class="time">16:25</div><div class="what">北方民族博物館 → めぐりバス（バスターミナル行）</div><div class="memo">流氷館からなら16:27。この日の最終便</div></div>
+                <div class="item"><div class="time">16:45</div><div class="what">網走バスターミナル着</div></div>
+                <div class="item"><div class="time">17:00</div><div class="what">いったんホテルへ</div></div>
+                <div class="item key"><div class="time">18:00頃</div><div class="what">夜ご飯：鮨武</div><div class="memo">カウンター5席だけのお寿司屋さん。17:00〜21:30。おまかせ12貫4,000円（口コミ）。現金のみ。要予約</div></div>
+            </div>
+        </div>
+
+        <div class="day">
+            <div class="day-head">
+                <h3>1/17（日）網走監獄 → 女満別 → 羽田</h3>
+                <span class="weather">天気は近くなったら追記</span>
+            </div>
+            <div class="timeline">
+                <div class="item"><div class="time">8:50</div><div class="what">チェックアウト</div><div class="memo">荷物はフロントに預けて、夕方に受け取る</div></div>
+                <div class="item"><div class="time">9:05</div><div class="what">網走バスターミナル③のりば → めぐりバス（天都山方面）</div></div>
+                <div class="item key"><div class="time">9:16</div><div class="what">博物館網走監獄</div><div class="memo">五翼放射状平屋舎房・庁舎・教誨堂・浴場。2〜3時間。大人1,500円。監獄食堂は休業中→喫茶コーナー（9:00〜17:00）</div></div>
+                <div class="item"><div class="time">12:17</div><div class="what">網走監獄 → めぐりバス（バスターミナル行）</div><div class="memo">もっと見るなら次は13:59</div></div>
+                <div class="item"><div class="time">12:30</div><div class="what">網走バスターミナル着 → お昼</div></div>
+                <div class="item"><div class="time">午後</div><div class="what">自由時間（半田さんと相談）</div><div class="memo">候補：現役の網走刑務所の鏡橋と正門（外から見る）など</div></div>
+                <div class="item"><div class="time">17:15頃</div><div class="what">ホテルで荷物を受け取る</div></div>
+                <div class="item key"><div class="time">17:35</div><div class="what">網走バスターミナル③のりば → 空港連絡バス</div><div class="memo">1本前は16:45発。網走駅前②のりば17:40・刑務所前17:43からも乗れる</div></div>
+                <div class="item"><div class="time">18:10</div><div class="what">女満別空港着</div><div class="memo">保安検査は18:45まで</div></div>
+                <div class="item key"><div class="time">19:05</div><div class="what">女満別発 AIRDO HD080 → 羽田21:00着</div></div>
+            </div>
+        </div>
+
+        <h2 class="section-title">🚌 バス</h2>
+        <div class="table-wrap">
+            <table>
+                <tr><th>空港連絡バス</th><td>女満別空港⇔網走バスターミナル・35分・1,050円。空港発は飛行機の到着に合わせて出る。車内の両替は千円札のみ</td></tr>
+                <tr><th>観光施設めぐりバス</th><td>網走バスターミナル→網走駅→刑務所前→天都山入口→博物館網走監獄→オホーツク流氷館→北方民族博物館。1日4往復。<br>天都山方面：バスターミナル発 9:05／10:55／12:40／15:15<br>バスターミナル行き：北方民族博物館発 10:20／12:10／13:52／16:25（網走監獄はその7分後）</td></tr>
+                <tr><th>あばしりフリーパス</th><td>2日券2,200円／3日券3,300円。空港連絡バスもめぐりバスも乗り放題。<b>土日の2日券＋金曜の空港バス（1,050円）で計3,250円</b>（バラで払うと約3,700円）。売り場：女満別空港観光案内所・網走バスターミナルなど。北方民族博物館の観覧料50円引きなどの特典あり</td></tr>
+                <tr><th>交通系ICカード</th><td>使えない。車内でPayPay・au PAY・クレジットカードが使える</td></tr>
+            </table>
+        </div>
+
+        <h2 class="section-title">🍽 夜ご飯</h2>
+        <div class="spots">
+            <div class="card">
+                <h4>旬鮮料理 あみさい（金曜）</h4>
+                <p>網走市南3条西2-11 第3ツカサビル1F。海鮮・寿司の和食。17:00〜23:00（L.O. 22:30）、日曜休み。夜の予算5,000〜6,000円。カウンター・個室あり。全席禁煙。カードはVISA・QR決済可。</p>
+                <span class="tag">0152-67-5531／ネット予約</span>
+                <span class="tag"><a href="https://tabelog.com/hokkaido/A0110/A011001/1064268/" target="_blank" rel="noopener">食べログ</a></span>
+            </div>
+            <div class="card">
+                <h4>鮨武（土曜）</h4>
+                <p>網走市南5条西2-1-7 1F。カウンター5席だけのお寿司屋さん。17:00〜21:30（L.O.は記載なし）、日曜・月曜休み。おまかせ12貫4,000円・10貫3,500円・6貫2,000円（口コミ）。<b>カード不可</b>。</p>
+                <span class="tag">要予約（電話番号は食べログに載っていない）</span>
+                <span class="tag"><a href="https://tabelog.com/hokkaido/A0110/A011001/1075576/" target="_blank" rel="noopener">食べログ</a></span>
+            </div>
+            <div class="card">
+                <h4>網走生ラムジンギスカン フラミンゴ（予備）</h4>
+                <p>網走市南5条西1 1F。生ラムのジンギスカン。17:00〜22:00、定休日の記載なし。生ラム肩ロース1,100円など。<b>カード・電子マネー不可</b>。どちらかが取れなかったときに。</p>
+                <span class="tag">070-2287-2117</span>
+                <span class="tag"><a href="https://tabelog.com/hokkaido/A0110/A011001/1076863/" target="_blank" rel="noopener">食べログ</a></span>
+            </div>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-muted)">※あみさい・鮨武はどちらも日曜休み。営業時間は食べログ（2025〜2026年の更新）の情報。</p>
+
+        <h2 class="section-title">🏛 博物館</h2>
+        <div class="spots">
+            <div class="card">
+                <h4>モヨロ貝塚館</h4>
+                <p>網走川の河口にあるオホーツク文化の遺跡と展示。冬（11〜4月）は9:00〜16:00。月曜・祝日休み。大人300円。</p>
+                <span class="tag">1/16 午前</span>
+            </div>
+            <div class="card">
+                <h4>網走市立郷土博物館</h4>
+                <p>桂ヶ丘公園の入口。冬は9:00〜16:00。月曜・祝日休み。一般120円。</p>
+                <span class="tag">1/16 午前／0152-43-3090</span>
+            </div>
+            <div class="card">
+                <h4>北海道立北方民族博物館</h4>
+                <p>天都山。9:30〜16:30。1/16・17は開館（1/18は休み）。常設展 一般550円。</p>
+                <span class="tag">1/16 午後／0152-45-3888</span>
+            </div>
+            <div class="card">
+                <h4>博物館網走監獄</h4>
+                <p>明治の監獄の建物を移した野外博物館。9:00〜17:00（入館16:00まで）。大人1,500円。監獄食堂は2026/12/11〜2027/1/20休業。</p>
+                <span class="tag">1/17 午前／0152-45-2411</span>
+            </div>
+        </div>
+
+        <h2 class="section-title">🗺 地図</h2>
+        <div id="map"></div>
+        <div class="map-legend">
+            <span style="--c:#6b7280">空港・バス</span>
+            <span style="--c:#3f7d68">博物館</span>
+            <span style="--c:#2f6f8f">宿</span>
+            <span style="--c:#8a4b3a">見るだけ</span>
+            <span style="--c:#9a7b2f">夜ご飯</span>
+        </div>
+        <ul class="map-list" id="map-list"></ul>
+        <p style="font-size:0.8rem;color:var(--text-muted)">※ピンの位置はおおよそ。「Googleマップで開く」は名前で検索します。</p>
+
+        <h2 class="section-title">📞 連絡先</h2>
+        <div class="table-wrap">
+            <table>
+                <tr><th>網走バス</th><td>0152-43-4101</td></tr>
+                <tr><th>博物館網走監獄</th><td>0152-45-2411</td></tr>
+                <tr><th>北方民族博物館</th><td>0152-45-3888</td></tr>
+                <tr><th>網走市立郷土博物館</th><td>0152-43-3090</td></tr>
+                <tr><th>オホーツク流氷館</th><td>0152-43-5951</td></tr>
+                <tr><th>旬鮮料理 あみさい</th><td>0152-67-5531</td></tr>
+                <tr><th>ジンギスカン フラミンゴ</th><td>070-2287-2117</td></tr>
+            </table>
+        </div>
+        <p style="font-size:0.8rem;color:var(--text-muted)">出典：網走バス（女満別空港線・観光施設めぐり時刻表）、各館の公式サイト。2026-12-06時点。</p>
+    </main>
+
+    <footer>最終更新：2026-12-06</footer>
+
+    <script>
+        var colours = { station: '#6b7280', museum: '#3f7d68', hotel: '#2f6f8f', sight: '#8a4b3a', food: '#9a7b2f' };
+
+        var points = [
+            { lat: 43.8806, lng: 144.1641, kind: 'station', name: '女満別空港', note: '1/15 18:30着／1/17 19:05発', q: '女満別空港' },
+            { lat: 44.0203, lng: 144.2725, kind: 'hotel', name: 'ドーミーイン網走・網走バスターミナル', note: '1/15・16泊', q: 'ドーミーイン網走' },
+            { lat: 44.0235, lng: 144.2830, kind: 'museum', name: 'モヨロ貝塚館', note: '1/16 9:00', q: 'モヨロ貝塚館' },
+            { lat: 44.0160, lng: 144.2700, kind: 'museum', name: '網走市立郷土博物館', note: '1/16 10:45頃', q: '網走市立郷土博物館' },
+            { lat: 44.0150, lng: 144.2685, kind: 'sight', name: '網走神社', note: '1/16 10:15頃 ついでに参拝', q: '網走神社' },
+            { lat: 43.9960, lng: 144.2378, kind: 'museum', name: '北海道立北方民族博物館', note: '1/16 12:58〜', q: '北海道立北方民族博物館' },
+            { lat: 43.9937, lng: 144.2426, kind: 'sight', name: 'オホーツク流氷館', note: '1/16 時間が余ったら', q: 'オホーツク流氷館' },
+            { lat: 43.9990, lng: 144.2285, kind: 'museum', name: '博物館網走監獄', note: '1/17 9:16〜', q: '博物館網走監獄' },
+            { lat: 44.0118, lng: 144.2490, kind: 'sight', name: '網走刑務所 鏡橋・正門', note: '1/17 午後の候補（外から見る）', q: '網走刑務所 鏡橋' },
+            { lat: 44.0185, lng: 144.2718, kind: 'food', name: '旬鮮料理 あみさい', note: '1/15 19:30頃', q: '旬鮮料理 あみさい 網走市南3条西2-11' },
+            { lat: 44.0172, lng: 144.2712, kind: 'food', name: '鮨武', note: '1/16 18:00頃', q: '鮨武 網走市南5条西2-1-7' },
+            { lat: 44.0172, lng: 144.2730, kind: 'food', name: 'ジンギスカン フラミンゴ', note: '予備', q: '網走生ラムジンギスカン フラミンゴ' }
+        ];
+
+        var map = L.map('map', { scrollWheelZoom: false });
+        L.tileLayer('https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png', {
+            maxZoom: 18,
+            attribution: '<a href="https://maps.gsi.go.jp/development/ichiran.html" target="_blank" rel="noopener">国土地理院</a>'
+        }).addTo(map);
+
+        var latlngs = [];
+        points.forEach(function (p, i) {
+            latlngs.push([p.lat, p.lng]);
+            var icon = L.divIcon({
+                className: '',
+                html: '<div class="map-marker" style="background:' + colours[p.kind] + '">' + (i + 1) + '</div>',
+                iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -14]
+            });
+            var html = '<strong>' + (i + 1) + '. ' + p.name + '</strong>' +
+                '<span class="pm-note">' + p.note + '</span>' +
+                '<br><a class="pm-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.q) + '">Googleマップで開く</a>';
+            var marker = L.marker([p.lat, p.lng], { icon: icon, title: p.name }).addTo(map).bindPopup(html);
+            var li = document.createElement('li');
+            li.innerHTML = '<div class="map-marker" style="background:' + colours[p.kind] + '">' + (i + 1) + '</div>' +
+                '<div><span class="ml-name">' + p.name + '</span><span class="ml-note">' + p.note + '</span></div>';
+            li.addEventListener('click', function () {
+                document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' });
+                map.setView([p.lat, p.lng], 15);
+                marker.openPopup();
+            });
+            document.getElementById('map-list').appendChild(li);
+        });
+        map.fitBounds(latlngs, { padding: [24, 24] });
+    </script>
+</body>
+
+</html>
